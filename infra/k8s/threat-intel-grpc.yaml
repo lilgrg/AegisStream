@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: threat-intel-grpc
+  labels:
+    app: threat-intel-grpc
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: threat-intel-grpc
+  template:
+    metadata:
+      labels:
+        app: threat-intel-grpc
+    spec:
+      containers:
+        - name: threat-intel-grpc
+          image: aegisstream/threat-intel-grpc:latest
+          ports:
+            - containerPort: 50051
+          env:
+            - name: GRPC_LISTEN_ADDR
+              value: "[::]:50051"
+            - name: REDIS_URL
+              value: "redis://redis:6379/0"
+            - name: LOG_LEVEL
+              value: "INFO"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          livenessProbe:
+            tcpSocket:
+              port: 50051
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            tcpSocket:
+              port: 50051
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: threat-intel-grpc
+spec:
+  selector:
+    app: threat-intel-grpc
+  ports:
+    - protocol: TCP
+      port: 50051
+      targetPort: 50051
+  type: ClusterIP
